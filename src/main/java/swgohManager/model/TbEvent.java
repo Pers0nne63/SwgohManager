@@ -89,7 +89,7 @@ public class TbEvent {
     private String activityType;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "type", nullable = false, length = 20)
+    @Column(name = "type", nullable = false, length = 100)
     private Type type;
 
     /** Clé brute du message (TERRITORY_CHANNEL_ACTIVITY_...). */

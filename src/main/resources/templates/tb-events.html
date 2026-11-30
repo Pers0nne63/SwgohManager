@@ -717,7 +717,7 @@ const TYPES = [
             if (!actif) div.lastChild.classList.add('opacity-50');
         });
     }
-
+    
     function chargerCarte() {
         if (!tbId) return;
         fetch('/api/tb-events/carte?tbId=' + tbId)
@@ -739,7 +739,11 @@ const TYPES = [
         mettreAJourSimulation();
         mettreAJourGraphique();
     }
-
+    
+    if (document.getElementById('carte-planete')) {
+        chargerCarte();
+    }
+    
     </script>
 </body>
 </html>

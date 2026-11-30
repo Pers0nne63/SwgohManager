@@ -5,9 +5,6 @@ import java.time.Instant;
 import java.util.List;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.atomic.AtomicReference;
-import java.time.LocalDate;
-import java.time.ZoneOffset;
-import java.time.temporal.ChronoUnit;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.TaskScheduler;
@@ -32,7 +29,8 @@ public class TbAutoImportService {
     private static final String TB_EVENT_TYPE = "TERRITORYBATTLEEVENT";
     private static final int MAX_ROUNDS = 6;
     private static final long ANTICIPATION_FIN_ROUND_SEC = 120L;
-    private static final LocalDate DATE_REFERENCE_TB = LocalDate.of(2026, 11, 23);
+    private static final Instant INSTANT_REFERENCE_TB = Instant.parse("2026-11-23T18:00:00Z");
+    private static final long MARGE_FIN_FENETRE_SEC = 600L; // 10 min de tolérance
 
     private final GuionbotClient guionbotClient;
     private final TerritoryBattleRepository territoryBattleRepository;
@@ -51,21 +49,15 @@ public class TbAutoImportService {
     private boolean estDansFenetreActive(Instant debutTbOuNull) {
         Instant maintenant = Instant.now();
 
-        // 1) Si on connaît le début exact de la BT en cours : elle dure 6 jours (144h)
         if (debutTbOuNull != null) {
             long heuresEcoulees = Duration.between(debutTbOuNull, maintenant).toHours();
             return heuresEcoulees >= 0 && heuresEcoulees < (6 * 24);
         }
 
-        // 2) Sinon (avant création / sans startTime) : vérifier si on est dans les 6 premiers jours
-        //    d'une semaine "BT" (cycle de 14 jours depuis le 23/11/2026 en UTC)
-        LocalDate aujourdHuiUtc = maintenant.atZone(ZoneOffset.UTC).toLocalDate();
-        long joursDepuisRef = ChronoUnit.DAYS.between(DATE_REFERENCE_TB, aujourdHuiUtc);
-        long jourDansCycle14j = Math.floorMod(joursDepuisRef, 14);
-
-        // Jours 0 à 5 du cycle = lundi à samedi (6 jours de la semaine active) ;
-        // jours 6 à 13 = dimanche + toute la semaine "off" (1 semaine sur 2)
-        return jourDansCycle14j >= 0 && jourDansCycle14j < 6;
+        // Sans startTime : cycle de 14 jours calé sur le démarrage réel (lundi 18h00 UTC)
+        long secondes = Duration.between(INSTANT_REFERENCE_TB, maintenant).getSeconds();
+        long positionDansCycle = Math.floorMod(secondes, 14L * 24 * 3600);
+        return positionDansCycle < (6L * 24 * 3600) + MARGE_FIN_FENETRE_SEC;
     }
 
     /**

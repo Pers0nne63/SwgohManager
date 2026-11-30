@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Set;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -45,6 +46,44 @@ public interface TbEventRepository extends JpaRepository<TbEvent, Long> {
     /** Ids d'événements déjà en base pour une TB : sert à n'insérer que les nouveaux. */
     @Query("SELECT e.eventId FROM TbEvent e WHERE e.instanceId = :instanceId")
     Set<String> findEventIdsByInstanceId(@Param("instanceId") String instanceId);
+    
+    /** Supprime les événements de toutes les BT sauf les :nb plus récentes (selon leur dernier événement). */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(value = """
+            DELETE FROM tb_event
+            WHERE instance_id NOT IN (
+                SELECT instance_id FROM tb_event
+                GROUP BY instance_id
+                ORDER BY MAX(event_time) DESC
+                LIMIT :nb
+            )
+            """, nativeQuery = true)
+    int purgerSauf(@Param("nb") int nb);
+    
+    interface CombatStatProjection {
+        String getSourceZoneId();
+        Long getNbComplete();
+        Long getNbPartiel();
+        Long getJoueurs();
+        Long getPoints();
+        Long getDernierMs();
+    }
+
+    /** Bilan par zone source (combat, mission spéciale, peloton) d'une BT. */
+    @Query(value = """
+            SELECT e.source_zone_id AS "sourceZoneId",
+                   COUNT(*) FILTER (WHERE e.type IN ('STRIKE_COMPLETE','COVERT','PLATOON_COMPLETED','PLANET_PLATOON_COMPLETED')) AS "nbComplete",
+                   COUNT(*) FILTER (WHERE e.type = 'STRIKE_PARTIAL') AS "nbPartiel",
+                   COUNT(DISTINCT e.author_id) AS "joueurs",
+                   CAST(COALESCE(SUM(e.score_delta), 0) AS bigint) AS "points",
+                   CAST(EXTRACT(EPOCH FROM MAX(e.event_time)) * 1000 AS bigint) AS "dernierMs"
+            FROM tb_event e
+            WHERE e.instance_id = :instanceId
+              AND e.source_zone_id IS NOT NULL
+              AND e.type IN ('STRIKE_COMPLETE','STRIKE_PARTIAL','COVERT','PLATOON_COMPLETED','PLANET_PLATOON_COMPLETED')
+            GROUP BY e.source_zone_id
+            """, nativeQuery = true)
+    List<CombatStatProjection> findBilanParSourceZone(@Param("instanceId") String instanceId);
 
     /**
      * Trous de la TB : pour chaque zone, les événements portant des points (score_total > 0) sont chaînés par date ;

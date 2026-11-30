@@ -37,7 +37,11 @@ public class TbEvent {
 
     /** Type fonctionnel déduit de la clé de message du jeu. AUTRE = clé inconnue (message_key conserve la valeur brute). */
     public enum Type {
-        DEPLOY,           // déploiement en zone de conflit (points = scoreDelta)
+    	DEPLOY_PLATOON,   // déploiement peloton
+    	DEPLOY_COMBAT,   // déploiement toon pour un combat
+    	DEPLOY_PG,   // déploiement PG restante
+    	PLATOON_COMPLETED,   // peloton complet
+    	PLANET_PLATOON_COMPLETED,   // tous les pelotons complet sur la planete
         STRIKE_COMPLETE,  // combat (strike) terminé : tous les objectifs liés sont faits
         STRIKE_PARTIAL,   // combat (strike) avec contribution partielle
         COVERT,           // mission spéciale (covert) terminée

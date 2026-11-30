@@ -37,6 +37,15 @@ public class TbEventImportService {
     private static final Pattern ZONE = Pattern.compile("_phase(\\d+)_conflict(\\d+)(_bonus)?$");
     private static final Pattern GUILD = Pattern.compile("^TZ-\\{([^}]+)\\}-");
     private static final Pattern TRAILING_NUMBER = Pattern.compile("(\\d+)$");
+    private static final int NB_BT_CONSERVEES = 10;
+    private static final long SEUIL_DEPLOY_PLATOON = 100_000L;
+    private static final long SEUIL_DEPLOY_COMBAT = 1_000_000L;
+    private static TbEvent.Type typeDeploy(Long scoreDelta) {
+        if (scoreDelta == null) return TbEvent.Type.AUTRE;
+        if (scoreDelta < SEUIL_DEPLOY_PLATOON) return TbEvent.Type.DEPLOY_PLATOON;
+        if (scoreDelta < SEUIL_DEPLOY_COMBAT) return TbEvent.Type.DEPLOY_COMBAT;
+        return TbEvent.Type.DEPLOY_PG;
+    }
 
     private final GuionbotClient guionbotClient;
     private final TbEventRepository repository;
@@ -86,6 +95,14 @@ public class TbEventImportService {
         repository.saveAll(nouveaux);
         repository.flush();
         List<Trou> trous = detecterTrous(nouveaux);
+        
+        if (!nouveaux.isEmpty()) {
+            int supprimes = repository.purgerSauf(NB_BT_CONSERVEES);
+            if (supprimes > 0) {
+                log.info("tb-events : {} événement(s) purgé(s) (conservation des {} dernières BT)",
+                        supprimes, NB_BT_CONSERVEES);
+            }
+        }
         log.info("tb-events : {} lus, {} nouveaux, {} déjà en base, {} ignorés, {} trou(s)",
                 lus, nouveaux.size(), dejaPresents, ignores, trous.size());
         return new Resultat(lus, nouveaux.size(), dejaPresents, ignores, trous);
@@ -175,7 +192,9 @@ public class TbEventImportService {
 
         String court = key.startsWith(PREFIX) ? key.substring(PREFIX.length()) : key;
         switch (court) {
-            case "CONFLICT_DEPLOY" -> e.setType(TbEvent.Type.DEPLOY);
+        	case "CONFLICT_DEPLOY" -> e.setType(typeDeploy(e.getScoreDelta()));
+        	case "RECON_CONTRIBUTION" -> e.setType(TbEvent.Type.PLATOON_COMPLETED);
+        	case "RECON_CONTRIBUTION_ALL_COMPLETE" -> e.setType(TbEvent.Type.PLANET_PLATOON_COMPLETED);
             case "STARS_GAINED" -> {
                 e.setType(TbEvent.Type.STARS);
                 e.setEtoiles(paramInt(params, 0));

@@ -117,6 +117,23 @@
                     <span>Une tranche creuse peut venir d'un trou de collecte entre deux imports (signalé dans les logs « tb-events : trou zone … ») et pas forcément d'une absence d'activité.</span>
                 </p>
             </div>
+            
+            <!-- CARTE C : carte des combats -->
+			<div class="bg-slate-800 border border-slate-700 rounded-2xl p-6 mt-6 shadow-xl">
+			    <h2 class="text-lg font-bold text-white mb-1 flex items-center gap-2">
+			        <i class="bi bi-geo-alt text-amber-400"></i> Carte des combats par planète
+			    </h2>
+			    <p class="text-slate-400 text-xs mb-4">
+			        Position des combats sur chaque planète. Le chiffre est le nombre de réussites, le badge orange le nombre de combats partiels.
+			    </p>
+			    <div id="carteOnglets" class="flex flex-wrap gap-2 mb-4"></div>
+			    <div id="carte-planete" class="relative w-full aspect-[16/9] bg-slate-900 border border-slate-700 rounded-xl"></div>
+			    <p class="text-slate-500 text-[11px] mt-3">
+			        <span class="text-emerald-400">Vert</span> : au moins une réussite ·
+			        <span class="text-amber-400">orange</span> : partiel seulement ·
+			        <span class="text-slate-400">gris</span> : aucun événement.
+			    </p>
+			</div>
 
         </th:block>
 
@@ -126,16 +143,22 @@
 
     /*<![CDATA[*/
     var analyse = /*[[${analyse}]]*/ null;
+    var tbId = /*[[${tbIdSelectionnee}]]*/ null;
     /*]]>*/
 
-    const TYPES = [
-        { key: 'DEPLOY',          label: 'Déploiements',       color: '#60a5fa' },
-        { key: 'STRIKE_COMPLETE', label: 'Combats terminés',   color: '#fb7185' },
-        { key: 'STRIKE_PARTIAL',  label: 'Combats partiels',   color: '#fb923c' },
-        { key: 'COVERT',          label: 'Missions spéciales', color: '#c084fc' },
-        { key: 'STARS',           label: 'Étoiles',            color: '#fbbf24' },
-        { key: 'AUTRE',           label: 'Autres',             color: '#94a3b8' }
-    ];
+const TYPES = [
+    { key: 'DEPLOY_PLATOON',          label: 'Déploiements pelotons',    color: '#93c5fd' },
+    { key: 'DEPLOY_COMBAT',           label: 'Déploiements combats',     color: '#60a5fa' },
+    { key: 'DEPLOY_PG',               label: 'Déploiements PG',          color: '#2563eb' },
+    { key: 'DEPLOY',                  label: 'Déploiements (autres)',    color: '#7dd3fc' },
+    { key: 'STRIKE_COMPLETE',         label: 'Combats terminés',         color: '#fb7185' },
+    { key: 'STRIKE_PARTIAL',          label: 'Combats partiels',         color: '#fb923c' },
+    { key: 'PLATOON_COMPLETED',       label: 'Pelotons terminés',        color: '#34d399' },
+    { key: 'PLANET_PLATOON_COMPLETED',label: 'Pelotons planète terminés', color: '#059669' },
+    { key: 'COVERT',                  label: 'Missions spéciales',       color: '#c084fc' },
+    { key: 'STARS',                   label: 'Étoiles',                  color: '#fbbf24' },
+    { key: 'AUTRE',                   label: 'Autres',                   color: '#94a3b8' }
+];
 
     const PLAFOND_JEU = 50;        // événements conservés par zone
     const MARGE = 40;              // seuil de prudence
@@ -170,6 +193,7 @@
     let grille = {};
     let plageDebut = 0;
     let chartEvents = null;
+    let typesActifs = TYPES;
 
     function construireGrille() {
         TYPES.forEach(t => { grille[t.key] = new Array(analyse.nbSlots).fill(0); });
@@ -177,6 +201,8 @@
             const key = grille[c.type] ? c.type : 'AUTRE';
             if (c.slot >= 0 && c.slot < analyse.nbSlots) grille[key][c.slot] += c.nb;
         });
+        // types réellement présents sur l'ensemble de la BT (même légende quelle que soit la phase choisie)
+        typesActifs = TYPES.filter(t => grille[t.key].some(v => v > 0));
     }
 
     // ---------- Données par zone (simulation de fréquence) ----------
@@ -551,7 +577,7 @@
     function afficherTotaux(debut, fin) {
         const div = document.getElementById('totauxTypes');
         div.innerHTML = '';
-        TYPES.forEach(t => {
+        typesActifs.forEach(t => {
             const total = grille[t.key].slice(debut, fin).reduce((a, b) => a + b, 0);
             const card = document.createElement('div');
             card.className = 'bg-slate-850 border border-slate-700/60 rounded-xl p-3 text-center';
@@ -571,7 +597,7 @@
 
         const labels = [];
         for (let s = debut; s < fin; s++) labels.push(libelleSlot(s));
-        const datasets = TYPES.map(t => ({
+        const datasets = typesActifs.map(t => ({
             label: t.label,
             data: grille[t.key].slice(debut, fin),
             backgroundColor: t.color,
@@ -630,6 +656,77 @@
                 }
             }
         });
+    }
+    
+ // ---------- Carte des combats ----------
+    const ICONES_KIND = {
+        character: 'bi-person-fill', fleet: 'bi-rocket-takeoff', operations: 'bi-people-fill',
+        special: 'bi-incognito', bonus: 'bi-star-fill'
+    };
+    let planetes = [];
+    let planeteCourante = null;
+
+    function classeMarqueur(m) {
+        if (m.nbComplete > 0) return 'bg-emerald-500/25 border-emerald-400 text-emerald-200';
+        if (m.nbPartiel > 0)  return 'bg-amber-500/25 border-amber-400 text-amber-200';
+        return 'bg-slate-800 border-slate-600 text-slate-500';
+    }
+
+    function afficherPlanete(p) {
+        planeteCourante = p;
+        afficherOnglets();
+        const conteneur = document.getElementById('carte-planete');
+        conteneur.innerHTML = '';
+        const xs = p.marqueurs.map(m => m.x), ys = p.marqueurs.map(m => m.y);
+        const xmin = Math.min(...xs), xmax = Math.max(...xs);
+        const ymin = Math.min(...ys), ymax = Math.max(...ys);
+        const pad = 0.1;
+        p.marqueurs.forEach(m => {
+            const left = pad + (1 - 2 * pad) * (m.x - xmin) / ((xmax - xmin) || 1);
+            const top  = pad + (1 - 2 * pad) * (ymax - m.y) / ((ymax - ymin) || 1);   // y vers le haut
+            const el = document.createElement('div');
+            el.className = 'absolute -translate-x-1/2 -translate-y-1/2 w-11 h-11 rounded-full border-2 '
+                + 'flex flex-col items-center justify-center leading-none ' + classeMarqueur(m);
+            el.style.left = (left * 100) + '%';
+            el.style.top = (top * 100) + '%';
+            el.innerHTML = '<i class="bi ' + (ICONES_KIND[m.kind] || 'bi-circle') + ' text-[11px]"></i>'
+                + '<span class="text-[11px] font-bold font-mono">' + m.nbComplete + '</span>'
+                + (m.nbPartiel > 0
+                    ? '<span class="absolute -top-1 -right-1 bg-amber-500 text-slate-900 rounded-full text-[9px] font-bold px-1">'
+                      + m.nbPartiel + '</span>' : '');
+            el.title = m.zoneId.replace(p.conflictId + '_', '')
+                + ' — ' + m.nbComplete + ' réussite(s), ' + m.nbPartiel + ' partiel(s), '
+                + m.joueurs + ' joueur(s)' + (m.dernierMs ? ', dernier : ' + libelleSlotDepuisMs(m.dernierMs) : '');
+            conteneur.appendChild(el);
+        });
+    }
+
+    function libelleSlotDepuisMs(ms) {
+        const p = {};
+        fmtParis.formatToParts(new Date(ms)).forEach(x => { p[x.type] = x.value; });
+        return p.day + '/' + p.month + ' ' + p.hour + ':' + p.minute;
+    }
+
+    function afficherOnglets() {
+        const div = document.getElementById('carteOnglets');
+        div.innerHTML = '';
+        planetes.forEach(p => {
+            const actif = p.marqueurs.some(m => m.nbComplete + m.nbPartiel > 0);
+            const nom = 'P' + p.phase + ' · ' + p.planetName.charAt(0).toUpperCase() + p.planetName.slice(1);
+            creerPastille(div, nom, p === planeteCourante, () => afficherPlanete(p));
+            if (!actif) div.lastChild.classList.add('opacity-50');
+        });
+    }
+
+    function chargerCarte() {
+        if (!tbId) return;
+        fetch('/api/tb-events/carte?tbId=' + tbId)
+            .then(r => r.json())
+            .then(data => {
+                planetes = data;
+                const avecDonnees = data.filter(p => p.marqueurs.some(m => m.nbComplete + m.nbPartiel > 0));
+                afficherPlanete(avecDonnees.length ? avecDonnees[0] : data[0]);
+            });
     }
 
     if (analyse && analyse.cellules && analyse.cellules.length > 0) {

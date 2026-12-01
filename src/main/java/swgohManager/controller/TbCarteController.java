@@ -15,7 +15,7 @@ public class TbCarteController {
     private final TbCarteService tbCarteService;
 
     @GetMapping("/api/tb-events/carte")
-    public List<TbCarteService.PlaneteCarte> carte(@RequestParam Long tbId) {
-        return tbCarteService.carte(tbId);
+    public TbCarteService.CarteRound carte(@RequestParam Long tbId, @RequestParam int round) {
+        return tbCarteService.carte(tbId, round);
     }
 }

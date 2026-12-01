@@ -155,4 +155,83 @@ public interface TbEventRepository extends JpaRepository<TbEvent, Long> {
             ORDER BY e.zone_id, e.event_time, e.id
             """, nativeQuery = true)
     List<DebutZoneProjection> findDebutsConnusByInstanceId(@Param("instanceId") String instanceId);
+    
+    /** Participation d'un joueur à une zone source (combat, covert, peloton) sur une période. */
+    interface ParticipationProjection {
+        String getSourceZoneId();
+        String getAuthorId();
+        Boolean getReussi();    // au moins un événement terminé (strike complet, covert, peloton)
+        Boolean getPartiel();   // au moins un strike partiel
+    }
+
+    /** Membre de la guilde (table joueurs). */
+    interface MembreProjection {
+        String getPlayerId();
+        String getPlayerName();
+    }
+    
+    /** Planètes (zone_id) ayant au moins un événement sur la période [:debut, :fin[. */
+    @Query(value = """
+            SELECT DISTINCT e.zone_id
+            FROM tb_event e
+            WHERE e.instance_id = :instanceId
+              AND e.zone_id IS NOT NULL
+              AND e.event_time >= CAST(:debut AS timestamp with time zone)
+              AND e.event_time < CAST(:fin AS timestamp with time zone)
+            """, nativeQuery = true)
+    List<String> findZonesActivesSurPeriode(@Param("instanceId") String instanceId,
+                                            @Param("debut") Instant debut,
+                                            @Param("fin") Instant fin);
+
+    /** Qui a fait quoi sur chaque zone source pendant la période [:debut, :fin[. */
+    @Query(value = """
+            SELECT e.source_zone_id AS "sourceZoneId",
+                   e.author_id AS "authorId",
+                   BOOL_OR(e.type IN ('STRIKE_COMPLETE','COVERT','PLATOON_COMPLETED','PLANET_PLATOON_COMPLETED')) AS "reussi",
+                   BOOL_OR(e.type = 'STRIKE_PARTIAL') AS "partiel"
+            FROM tb_event e
+            WHERE e.instance_id = :instanceId
+              AND e.source_zone_id IS NOT NULL
+              AND e.author_id IS NOT NULL
+              AND e.type IN ('STRIKE_COMPLETE','STRIKE_PARTIAL','COVERT','PLATOON_COMPLETED','PLANET_PLATOON_COMPLETED')
+              AND e.event_time >= CAST(:debut AS timestamp with time zone)
+              AND e.event_time < CAST(:fin AS timestamp with time zone)
+            GROUP BY e.source_zone_id, e.author_id
+            """, nativeQuery = true)
+    List<ParticipationProjection> findParticipationsSurPeriode(@Param("instanceId") String instanceId,
+                                                               @Param("debut") Instant debut,
+                                                               @Param("fin") Instant fin);
+
+    /**
+     * Membres de la TB : membres actuels de la guilde + tous les joueurs ayant au moins un événement dans cette TB
+     * (y compris ceux qui ont quitté la guilde depuis). Nom pris dans joueurs, à défaut dans les événements.
+     */
+    @Query(value = """
+            WITH ids AS (
+                SELECT DISTINCT e.author_id AS player_id
+                FROM tb_event e
+                WHERE e.instance_id = :instanceId AND e.author_id IS NOT NULL
+                UNION
+                SELECT j.player_id
+                FROM joueurs j
+                WHERE j.present_in_guild = true
+                  AND j.guild_id = (SELECT e.guild_id FROM tb_event e
+                                    WHERE e.instance_id = :instanceId AND e.guild_id IS NOT NULL
+                                    LIMIT 1)
+            ),
+            noms AS (
+                SELECT e.author_id AS player_id, MAX(e.author_name) AS author_name
+                FROM tb_event e
+                WHERE e.instance_id = :instanceId AND e.author_id IS NOT NULL
+                GROUP BY e.author_id
+            )
+            SELECT ids.player_id AS "playerId",
+                   COALESCE(j.player_name, noms.author_name, ids.player_id) AS "playerName"
+            FROM ids
+            LEFT JOIN joueurs j ON j.player_id = ids.player_id
+            LEFT JOIN noms ON noms.player_id = ids.player_id
+            ORDER BY LOWER(COALESCE(j.player_name, noms.author_name, ids.player_id))
+            """, nativeQuery = true)
+    List<MembreProjection> findMembresGuilde(@Param("instanceId") String instanceId);
+    
 }

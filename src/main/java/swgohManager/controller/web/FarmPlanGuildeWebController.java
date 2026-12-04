@@ -15,7 +15,8 @@ import swgohManager.service.FarmPlanProgressService;
 
 /**
  * Page unique de suivi des plans de farm : une ligne par joueur
- * avec la progression du plan commun et celle du plan individuel.
+ * avec la progression du plan commun (global + une colonne par tag)
+ * et celle du plan individuel.
  */
 @Controller
 @RequiredArgsConstructor
@@ -32,17 +33,23 @@ public class FarmPlanGuildeWebController {
                 .map(Joueur::getPlayerId)
                 .toList();
 
-        // Plan individuel : méthode existante
+        // Plan individuel
         Map<String, Double> pourcentagesInd =
                 farmPlanIndProgressService.getPourcentagesPourJoueurs(playerIds);
 
-        // Plan commun : À ADAPTER avec l'appel que ton ancien contrôleur de la page "commun" utilisait
+        // Plan commun : % global (persisté à chaque synchro)
         Map<String, Double> pourcentagesCommun =
                 farmPlanProgressService.getPourcentagesPourJoueurs(playerIds);
+
+        // Plan commun : % par tag (calculé à la volée)
+        FarmPlanProgressService.ProgressionParTag parTag =
+                farmPlanProgressService.getProgressionParTag(playerIds);
 
         model.addAttribute("joueurs", joueurs);
         model.addAttribute("pourcentagesCommun", pourcentagesCommun);
         model.addAttribute("pourcentagesInd", pourcentagesInd);
+        model.addAttribute("tags", parTag.tags());
+        model.addAttribute("pourcentagesTag", parTag.pourcentages());
 
         return "plan-farm-guilde";
     }

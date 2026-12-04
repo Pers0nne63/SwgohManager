@@ -1,6 +1,7 @@
 package swgohManager.service;
 
 import java.time.Instant;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -28,6 +29,9 @@ import swgohManager.repository.SyncExecutionRepository;
 @RequiredArgsConstructor
 public class FarmPlanProgressService {
 
+    /** Libellé de la colonne regroupant les lignes du plan sans tag. */
+    public static final String SANS_TAG = "Sans tag";
+
     private final FarmPlanRepository farmPlanRepository;
     private final RosterUnitActuelRepository rosterUnitActuelRepository;
     private final ExternalRosterUnitActuelRepository externalRosterUnitActuelRepository;
@@ -40,6 +44,13 @@ public class FarmPlanProgressService {
             Integer relicActuel, boolean atteint, String tag) {}
     public record PlayerFarmProgress(int atteint, int total, Double pourcentage, List<DetailRow> details) {}
     public record PointProgression(Instant date, Double pourcentage) {}
+
+    /**
+     * Progression par tag du plan commun.
+     * @param tags         tags distincts du plan (ordre d'affichage des colonnes)
+     * @param pourcentages playerId -> (tag -> % de progression)
+     */
+    public record ProgressionParTag(List<String> tags, Map<String, Map<String, Double>> pourcentages) {}
 
     private List<RosterBaseIdProgressProjection> rosterProgress(String playerId, Portee portee) {
         return portee == Portee.GUILDE
@@ -94,6 +105,51 @@ public class FarmPlanProgressService {
     public Map<String, Double> getPourcentagesPourJoueurs(List<String> playerIds) {
         return playerPdfActuelRepository.findByPlayerIdIn(playerIds).stream()
                 .collect(Collectors.toMap(PlayerPdfActuel::getPlayerId, PlayerPdfActuel::getPourcentage));
+    }
+
+    /**
+     * Calcul à la volée du % de progression par tag pour chaque joueur donné.
+     * Les plans sont chargés une seule fois ; une requête roster par joueur.
+     */
+    @Transactional(readOnly = true)
+    public ProgressionParTag getProgressionParTag(List<String> playerIds) {
+        List<FarmPlan> plans = farmPlanRepository.findAll();
+        if (plans.isEmpty()) {
+            return new ProgressionParTag(List.of(), Map.of());
+        }
+
+        // "Sans tag" toujours en dernier, le reste par ordre alphabétique
+        List<String> tags = plans.stream()
+                .map(p -> cleTag(p.getTag()))
+                .distinct()
+                .sorted(Comparator.comparing((String t) -> SANS_TAG.equals(t))
+                        .thenComparing(String.CASE_INSENSITIVE_ORDER))
+                .toList();
+
+        Map<String, Map<String, Double>> resultat = new HashMap<>();
+        for (String playerId : playerIds) {
+            // unitMap vide : seuls les % nous intéressent, inutile de charger les libellés
+            FarmPlanCalculationService.FarmProgress raw =
+                    farmPlanCalculationService.calculer(plans, rosterProgress(playerId, Portee.GUILDE), Map.of());
+
+            Map<String, int[]> compteurs = new HashMap<>(); // tag -> [atteint, total]
+            for (FarmPlanCalculationService.DetailRow d : raw.details()) {
+                int[] c = compteurs.computeIfAbsent(cleTag(d.tag()), k -> new int[2]);
+                c[1]++;
+                if (d.atteint()) {
+                    c[0]++;
+                }
+            }
+
+            Map<String, Double> pctParTag = new HashMap<>();
+            compteurs.forEach((tag, c) -> pctParTag.put(tag, 100.0 * c[0] / c[1]));
+            resultat.put(playerId, pctParTag);
+        }
+        return new ProgressionParTag(tags, resultat);
+    }
+
+    private static String cleTag(String tag) {
+        return (tag == null || tag.isBlank()) ? SANS_TAG : tag.trim();
     }
 
     public PlayerFarmProgress getProgressionPersistee(String playerId) {

@@ -40,29 +40,31 @@
             </div>
 
             <div class="overflow-x-auto">
-                <table id="planFarmTable" class="w-full min-w-[900px] table-fixed text-left text-sm text-slate-300">
-                    <colgroup>
-                        <col class="w-[22%]">
-                        <col class="w-[13%]">
-                        <col class="w-[24%]">
-                        <col class="w-[24%]">
-                        <col class="w-[17%]">
-                    </colgroup>
+                <!-- Colonnes dynamiques (une par tag) : largeurs minimales plutôt que table-fixed -->
+                <table id="planFarmTable" class="w-full min-w-[900px] text-left text-sm text-slate-300">
                     <thead class="bg-slate-850 text-slate-400 uppercase text-xs font-semibold border-b border-slate-700 select-none">
                         <tr>
-                            <th onclick="sortTable(0, 'text')" class="px-4 py-2.5 cursor-pointer hover:text-amber-400 transition-colors">
+                            <th onclick="sortTable(0, 'text')" class="px-4 py-2.5 min-w-[160px] cursor-pointer hover:text-amber-400 transition-colors whitespace-nowrap">
                                 Joueur <i class="bi bi-arrow-down-up ms-1 text-xs opacity-60"></i>
                             </th>
-                            <th onclick="sortTable(1, 'number')" class="px-4 py-2.5 cursor-pointer hover:text-amber-400 transition-colors">
+                            <th onclick="sortTable(1, 'number')" class="px-4 py-2.5 min-w-[130px] cursor-pointer hover:text-amber-400 transition-colors whitespace-nowrap">
                                 Puissance Galactique <i class="bi bi-arrow-down-up ms-1 text-xs opacity-60"></i>
                             </th>
-                            <th onclick="sortTable(2, 'number')" class="px-4 py-2.5 cursor-pointer hover:text-amber-400 transition-colors">
+                            <th onclick="sortTable(2, 'number')" class="px-4 py-2.5 min-w-[170px] cursor-pointer hover:text-amber-400 transition-colors whitespace-nowrap">
                                 Plan commun <i class="bi bi-arrow-down-up ms-1 text-xs opacity-60"></i>
                             </th>
-                            <th onclick="sortTable(3, 'number')" class="px-4 py-2.5 cursor-pointer hover:text-sky-400 transition-colors">
+                            <!-- Une colonne par tag du plan commun -->
+                            <th th:each="tag, iter : ${tags}"
+                                th:onclick="|sortTable(${3 + iter.index}, 'number')|"
+                                class="px-4 py-2.5 min-w-[130px] cursor-pointer hover:text-emerald-400 transition-colors whitespace-nowrap">
+                                <i class="bi bi-tag-fill me-1 text-xs text-emerald-400/70"></i><span th:text="${tag}">Tag</span>
+                                <i class="bi bi-arrow-down-up ms-1 text-xs opacity-60"></i>
+                            </th>
+                            <th th:onclick="|sortTable(${3 + #lists.size(tags)}, 'number')|"
+                                class="px-4 py-2.5 min-w-[170px] cursor-pointer hover:text-sky-400 transition-colors whitespace-nowrap">
                                 Plan individuel <i class="bi bi-arrow-down-up ms-1 text-xs opacity-60"></i>
                             </th>
-                            <th class="px-4 py-2.5 text-center">Détails</th>
+                            <th class="px-4 py-2.5 text-center whitespace-nowrap">Détails</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-700/60">
@@ -80,28 +82,42 @@
                                 th:data-sort="${j.galacticPower != null ? j.galacticPower : 0}"
                                 th:text="${#numbers.formatInteger(j.galacticPower, 0, 'WHITESPACE')} + ' PG'">0 PG</td>
 
-                            <!-- Progression plan commun -->
+                            <!-- Progression plan commun : % au-dessus de la barre -->
                             <td class="px-4 py-1.5" th:data-sort="${pctC != null ? pctC : -1}">
-                                <div th:if="${pctC != null}" class="flex items-center gap-3">
-                                    <div class="flex-1 bg-slate-900 h-2.5 rounded-full overflow-hidden border border-slate-700/60">
+                                <div th:if="${pctC != null}" class="flex flex-col gap-1">
+                                    <span class="font-bold text-amber-400 text-xs leading-none whitespace-nowrap" th:text="${#numbers.formatDecimal(pctC, 1, 1) + ' %'}">0 %</span>
+                                    <div class="w-full bg-slate-900 h-2.5 rounded-full overflow-hidden border border-slate-700/60">
                                         <div class="bg-gradient-to-r from-amber-500 to-yellow-400 h-full rounded-full transition-all duration-300"
                                              th:style="'width: ' + ${pctC} + '%'"></div>
                                     </div>
-                                    <span class="font-bold text-amber-400 text-xs w-14 shrink-0 text-right whitespace-nowrap" th:text="${#numbers.formatDecimal(pctC, 1, 1) + ' %'}">0 %</span>
                                 </div>
                                 <span th:if="${pctC == null}" class="text-xs text-slate-500 italic flex items-center gap-1.5 whitespace-nowrap">
                                     <i class="bi bi-dash-circle"></i> Aucune donnée
                                 </span>
                             </td>
 
-                            <!-- Progression plan individuel -->
+                            <!-- Progression par tag (plan commun) -->
+                            <td th:each="tag : ${tags}" class="px-4 py-1.5"
+                                th:with="pctT=${pourcentagesTag != null and pourcentagesTag[j.playerId] != null ? pourcentagesTag[j.playerId].get(tag) : null}"
+                                th:data-sort="${pctT != null ? pctT : -1}">
+                                <div th:if="${pctT != null}" class="flex flex-col gap-1">
+                                    <span class="font-bold text-emerald-400 text-xs leading-none whitespace-nowrap" th:text="${#numbers.formatDecimal(pctT, 1, 1) + ' %'}">0 %</span>
+                                    <div class="w-full bg-slate-900 h-2 rounded-full overflow-hidden border border-slate-700/60">
+                                        <div class="bg-gradient-to-r from-emerald-500 to-teal-400 h-full rounded-full transition-all duration-300"
+                                             th:style="'width: ' + ${pctT} + '%'"></div>
+                                    </div>
+                                </div>
+                                <span th:if="${pctT == null}" class="text-xs text-slate-500 italic whitespace-nowrap">—</span>
+                            </td>
+
+                            <!-- Progression plan individuel : % au-dessus de la barre -->
                             <td class="px-4 py-1.5" th:data-sort="${pctI != null ? pctI : -1}">
-                                <div th:if="${pctI != null}" class="flex items-center gap-3">
-                                    <div class="flex-1 bg-slate-900 h-2.5 rounded-full overflow-hidden border border-slate-700/60">
+                                <div th:if="${pctI != null}" class="flex flex-col gap-1">
+                                    <span class="font-bold text-sky-400 text-xs leading-none whitespace-nowrap" th:text="${#numbers.formatDecimal(pctI, 1, 1) + ' %'}">0 %</span>
+                                    <div class="w-full bg-slate-900 h-2.5 rounded-full overflow-hidden border border-slate-700/60">
                                         <div class="bg-gradient-to-r from-sky-500 to-cyan-400 h-full rounded-full transition-all duration-300"
                                              th:style="'width: ' + ${pctI} + '%'"></div>
                                     </div>
-                                    <span class="font-bold text-sky-400 text-xs w-14 shrink-0 text-right whitespace-nowrap" th:text="${#numbers.formatDecimal(pctI, 1, 1) + ' %'}">0 %</span>
                                 </div>
                                 <span th:if="${pctI == null}" class="text-xs text-slate-500 italic flex items-center gap-1.5 whitespace-nowrap">
                                     <i class="bi bi-dash-circle"></i> Aucun plan défini

@@ -203,35 +203,57 @@ public interface TbEventRepository extends JpaRepository<TbEvent, Long> {
                                                                @Param("fin") Instant fin);
 
     /**
-     * Membres de la TB : membres actuels de la guilde + tous les joueurs ayant au moins un événement dans cette TB
-     * (y compris ceux qui ont quitté la guilde depuis). Nom pris dans joueurs, à défaut dans les événements.
+     * Membres présents sur le round [:debut, :fin[ :
+     * - joueur ayant des événements dans la TB : compté à partir de son 1er événement ; s'il a quitté
+     *   la guilde depuis, compté seulement jusqu'au round de son dernier événement ;
+     * - TB en cours : on ajoute les membres actuels qui n'ont encore aucun événement.
      */
     @Query(value = """
-            WITH ids AS (
-                SELECT DISTINCT e.author_id AS player_id
-                FROM tb_event e
-                WHERE e.instance_id = :instanceId AND e.author_id IS NOT NULL
-                UNION
-                SELECT j.player_id
-                FROM joueurs j
-                WHERE j.present_in_guild = true
-                  AND j.guild_id = (SELECT e.guild_id FROM tb_event e
-                                    WHERE e.instance_id = :instanceId AND e.guild_id IS NOT NULL
-                                    LIMIT 1)
+            WITH guilde AS (
+                SELECT e.guild_id FROM tb_event e
+                WHERE e.instance_id = :instanceId AND e.guild_id IS NOT NULL
+                LIMIT 1
             ),
-            noms AS (
-                SELECT e.author_id AS player_id, MAX(e.author_name) AS author_name
+            activite AS (
+                SELECT e.author_id AS player_id,
+                       MAX(e.author_name) AS author_name,
+                       MIN(e.event_time) AS premier,
+                       MAX(e.event_time) AS dernier
                 FROM tb_event e
                 WHERE e.instance_id = :instanceId AND e.author_id IS NOT NULL
                 GROUP BY e.author_id
+            ),
+            actuels AS (
+                SELECT j.player_id
+                FROM joueurs j
+                WHERE j.present_in_guild = true
+                  AND j.guild_id = (SELECT guild_id FROM guilde)
+            ),
+            ids AS (
+                SELECT a.player_id
+                FROM activite a
+                WHERE a.premier < CAST(:fin AS timestamp with time zone)
+                  AND (a.dernier >= CAST(:debut AS timestamp with time zone)
+                       OR (NOT CAST(:suivi AS boolean)
+                           AND a.player_id IN (SELECT player_id FROM actuels)))
+                UNION
+                SELECT j.player_id
+                FROM joueurs j
+                WHERE CAST(:suivi AS boolean)
+                  AND (j.date_arrivee IS NULL OR j.date_arrivee < CAST(:fin AS timestamp with time zone))
+                  AND (j.player_id IN (SELECT player_id FROM actuels)
+                       OR j.date_depart >= CAST(:debut AS timestamp with time zone))
             )
             SELECT ids.player_id AS "playerId",
-                   COALESCE(j.player_name, noms.author_name, ids.player_id) AS "playerName"
+                   COALESCE(j.player_name, a.author_name, ids.player_id) AS "playerName"
             FROM ids
             LEFT JOIN joueurs j ON j.player_id = ids.player_id
-            LEFT JOIN noms ON noms.player_id = ids.player_id
-            ORDER BY LOWER(COALESCE(j.player_name, noms.author_name, ids.player_id))
+            LEFT JOIN activite a ON a.player_id = ids.player_id
+            ORDER BY LOWER(COALESCE(j.player_name, a.author_name, ids.player_id))
             """, nativeQuery = true)
-    List<MembreProjection> findMembresGuilde(@Param("instanceId") String instanceId);
+    List<MembreProjection> findMembresGuilde(@Param("instanceId") String instanceId,
+                                             @Param("debut") Instant debut,
+                                             @Param("fin") Instant fin,
+                                             @Param("suivi") boolean suivi);
     
 }

@@ -54,6 +54,8 @@ public class TbCarteService {
     private static final Set<String> KINDS_COMBAT = Set.of("character", "fleet", "special");
     /** planet_name du mapping -> nom du fichier de fond, quand ils diffèrent. */
     private static final Map<String, String> NOMS_FOND = Map.of("kashyyk", "kashyyyk");
+	/** Les TB démarrées à partir de cette date utilisent dateArrivee / dateDepart. */
+    private static final Instant DEBUT_SUIVI_MEMBRES = Instant.parse("2026-12-07T00:00:00Z");
 
     private final ObjectMapper objectMapper;
     private final TbEventRepository tbEventRepository;
@@ -80,7 +82,11 @@ public class TbCarteService {
         String instanceId = tb.getInstanceId();
 
         Set<String> planetesActives = new HashSet<>(tbEventRepository.findZonesActivesSurPeriode(instanceId, debut, fin));
-        List<TbEventRepository.MembreProjection> membres = tbEventRepository.findMembresGuilde(instanceId);
+        
+		boolean suivi = !tb.getStartTime().isBefore(DEBUT_SUIVI_MEMBRES);
+        List<TbEventRepository.MembreProjection> membres =
+                tbEventRepository.findMembresGuilde(instanceId, debut, fin, suivi);
+				
         Map<String, List<TbEventRepository.ParticipationProjection>> parZone = tbEventRepository
                 .findParticipationsSurPeriode(instanceId, debut, fin).stream()
                 .collect(Collectors.groupingBy(TbEventRepository.ParticipationProjection::getSourceZoneId));

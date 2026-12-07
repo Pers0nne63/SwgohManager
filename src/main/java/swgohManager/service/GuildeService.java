@@ -14,6 +14,8 @@ import swgohManager.repository.JoueurRepository;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.time.Instant;
+
 
 @Service
 @RequiredArgsConstructor
@@ -54,15 +56,19 @@ public class GuildeService {
                 .map(GuildResponse.Member::playerId)
                 .collect(Collectors.toSet());
 
+        Instant maintenant = Instant.now();
+
         for (String pid : playerIdsPresents) {
-            // On récupère le joueur, ou on crée une "coquille vide" s'il n'existe pas encore
-            Joueur joueur = joueurRepository.findByPlayerId(pid)
-                    .orElseGet(() -> Joueur.builder().playerId(pid).build());
-            
+            Joueur existant = joueurRepository.findByPlayerId(pid).orElse(null);
+            boolean arrive = existant == null || !existant.isPresentInGuild();
+            Joueur joueur = existant != null ? existant : Joueur.builder().playerId(pid).build();
+
+            if (arrive) {
+                joueur.setDateArrivee(maintenant);
+                joueur.setDateDepart(null);
+            }
             joueur.setGuildId(guildId);
             joueur.setPresentInGuild(true);
-            
-            // On ne met PLUS à jour les GP ici, ce sera fait par /player
             joueurRepository.save(joueur);
         }
 
@@ -71,7 +77,10 @@ public class GuildeService {
                 .filter(j -> !playerIdsPresents.contains(j.getPlayerId()))
                 .toList();
 
-        devenusAbsents.forEach(j -> j.setPresentInGuild(false));
+        devenusAbsents.forEach(j -> {
+            j.setPresentInGuild(false);
+            j.setDateDepart(maintenant);
+        });
         joueurRepository.saveAll(devenusAbsents);
 
         return String.format("Guilde synchronisée : %d membres actifs, %d partis", 

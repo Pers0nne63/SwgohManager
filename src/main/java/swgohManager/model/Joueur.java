@@ -32,6 +32,10 @@ public class Joueur {
 
     @Builder.Default
     private boolean presentInGuild = true;
+	/** Arrivée dans la guilde constatée par la synchro. Null = déjà présent avant le suivi. */
+    private Instant dateArrivee;
+    /** Départ constaté par la synchro. Null = toujours présent, ou parti avant le suivi. */
+    private Instant dateDepart;
 
     @UpdateTimestamp
     private Instant dateMiseAJour;

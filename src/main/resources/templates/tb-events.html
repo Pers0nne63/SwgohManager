@@ -139,7 +139,7 @@
 			    </div>
 			    <p id="carteMessage" class="text-slate-500 text-xs mb-2"></p>
 			    <div class="flex justify-center">
-			        <div id="carte-planete" class="relative w-full max-w-2xl aspect-square bg-slate-900 border border-slate-700 rounded-xl overflow-hidden"></div>
+			        <div id="carte-planete" class="relative w-full max-w-3xl aspect-[3/2] bg-slate-900 border border-slate-700 rounded-xl overflow-hidden"></div>
 			    </div>
 			    <p class="text-slate-500 text-[11px] mt-3">
 			            <span class="text-emerald-400">Vert</span> : 95 % ou plus ·
@@ -727,7 +727,7 @@ const TYPES = [
         return nbMembresCarte > 0 ? Math.round(100 * (m.nbReussis || 0) / nbMembresCarte) : 0;
     }
 
-    const TAILLE_ICONE = 'w-16 h-16';   // taille des icônes (w-20 h-20 pour plus gros)
+    const ICONE_PX = 64;   // taille des icônes en px (80 pour plus gros)
 
     // Couleur selon le taux exact (pas l'arrondi affiché) : vert >= 95, jaune de 90 à 95, rouge en dessous
     function couleurPourcentage(m) {
@@ -737,9 +737,12 @@ const TYPES = [
         return 'text-red-500';
     }
 
+    const ALIAS_PLANETES = { kashyyk: 'kashyyyk' };
+
     function fichierFond(p) {
         if (p.fond) return p.fond;
-        return 'territory_backdrop_tb3_' + String(p.planetName || '').toLowerCase().replace(/[^a-z]/g, '');
+        const nom = String(p.planetName || '').toLowerCase().replace(/[^a-z]/g, '');
+        return 'tex_territory_backdrop_tb3_' + (ALIAS_PLANETES[nom] || nom);
     }
 
     function ligneInfobulle(titre, couleur, noms) {
@@ -810,29 +813,28 @@ const TYPES = [
         conteneur.insertBefore(fond, conteneur.firstChild);
 
         if (!p.marqueurs.length) return;
-        const xs = p.marqueurs.map(function(m) { return m.x; });
-        const ys = p.marqueurs.map(function(m) { return m.y; });
-        const xmin = Math.min.apply(null, xs), xmax = Math.max.apply(null, xs);
-        const ymin = Math.min.apply(null, ys), ymax = Math.max.apply(null, ys);
-        const pad = 0.12;
 
         p.marqueurs.forEach(function(m) {
             if (KINDS_MASQUES.indexOf(m.kind) !== -1) return;
-            const left = pad + (1 - 2 * pad) * (m.x - xmin) / ((xmax - xmin) || 1);
-            const top  = pad + (1 - 2 * pad) * (ymax - m.y) / ((ymax - ymin) || 1);   // y vers le haut
+            // Repère du jeu (écran 3:2) : origine au centre, y vers le haut
+            const left = 0.5 + m.x / 3;
+            const top  = 0.5 - m.y / 2;
             const avecPct = KINDS_AVEC_POURCENTAGE.indexOf(m.kind) !== -1;
 
             const el = document.createElement('div');
-            el.className = 'absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center cursor-pointer';
+            el.className = 'absolute -translate-x-1/2 flex flex-col items-center cursor-pointer';
             el.style.left = (left * 100) + '%';
             el.style.top = (top * 100) + '%';
+            el.style.marginTop = '-' + (ICONE_PX / 2) + 'px';   // le point du fichier = centre de l'icône
 
             const icone = iconeMarqueur(m);
             if (icone) {
                 const img = document.createElement('img');
                 img.src = DOSSIER_IMG_ICONES + icone;
                 img.alt = '';
-                img.className = TAILLE_ICONE + ' object-contain pointer-events-none drop-shadow-lg';
+                img.style.width = ICONE_PX + 'px';
+                img.style.height = ICONE_PX + 'px';
+                img.className = 'object-contain pointer-events-none drop-shadow-lg';
                 el.appendChild(img);
             } else {
                 const i = document.createElement('i');

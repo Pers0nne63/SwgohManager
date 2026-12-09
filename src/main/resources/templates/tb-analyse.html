@@ -951,6 +951,160 @@
         'phase03_conflict01_covert01':       'icon_territory_geonosis_credit.png',
         'phase03_conflict01_bonus_covert01': 'icon_territory_geonosis_credit.png'
     };
+    
+ // Libellé et description personnalisés des combats, par zone (sans le préfixe tb3_mixed_)
+    const INFOS_COMBATS = {
+	 
+	  //PHASE 
+	  //LS Coruscant
+	 'phase01_conflict01_strike01': { libelle: 'Combat Nord', description: 'Jedi uniquement'},
+	 'phase01_conflict01_strike02': { libelle: 'Windu & Fisto', description: 'Jedi uniquement'},
+	 'phase01_conflict01_strike03': { libelle: 'Combat Milieu', description: ''},
+	 'phase01_conflict01_strike04': { libelle: 'Combat Sud', description: ''},
+	 'phase01_conflict01_strike05': { libelle: 'Combat Vaisseaux', description: ''},
+	 
+	 //DS Mustafar	 
+	 'phase01_conflict02_strike01': { libelle: 'Combat LV', description: 'LV uniquement'},
+	 'phase01_conflict02_strike02': { libelle: 'Combat Sud Droite', description: ''},
+	 'phase01_conflict02_strike03': { libelle: 'Combat Sud Gauche', description: ''},
+	 'phase01_conflict02_strike04': { libelle: 'Combat Nord', description: 'Contre les géos'},
+	 'phase01_conflict02_strike05': { libelle: 'Combat Vaisseaux', description: 'Vaisseaux'},
+
+	 //Mix Corellia
+	 'phase01_conflict03_strike01': { libelle: 'Combat Vaisseaux', description: 'Vaisseaux'},
+	 'phase01_conflict03_strike02': { libelle: 'Aphra', description: 'Aphra + Droïdes'},
+	 'phase01_conflict03_strike03': { libelle: 'Jabba', description: 'Jabba + Cartel'},
+	 'phase01_conflict03_strike04': { libelle: 'Combat Gauche', description: ''},
+	 'phase01_conflict03_covert01': { libelle: 'MS Qira', description: 'Qira + Young Han'},
+	 
+	 //PHASE 2
+	 //LS Bracca
+	 'phase02_conflict01_strike01': { libelle: 'Combat Nord', description: 'Jedi uniquement'},
+	 'phase02_conflict01_strike02': { libelle: 'Combat Droite', description: ''},
+	 'phase02_conflict01_strike03': { libelle: 'Combat Gauche', description: ''},
+	 'phase02_conflict01_strike04': { libelle: 'Combat Vaisseaux', description: 'Vaisseaux'},
+	 'phase02_conflict01_covert01': { libelle: 'MS JKCK', description: 'Cere + JKCK'},
+
+	 //DS Geonosis
+	 'phase02_conflict02_strike01': { libelle: 'Combat Geo', description: '5 Geonosiens uniquement'},
+	 'phase02_conflict02_strike02': { libelle: 'Combat Nord', description: 'Contre Nexu'},
+	 'phase02_conflict02_strike03': { libelle: 'Combat Sud', description: 'Contre Acklay'},
+	 'phase02_conflict02_strike04': { libelle: 'Combat Gauche', description: 'Contre Reek'},
+	 'phase02_conflict02_strike05': { libelle: 'Combat Vaisseaux', description: 'Vaisseaux'},
+
+	 //Mix Felucia
+	 'phase02_conflict03_strike01': { libelle: 'Combat Young Lando', description: 'Young Lando obligatoire'},
+	 'phase02_conflict03_strike02': { libelle: 'Combat Nord', description: ''},
+	 'phase02_conflict03_strike03': { libelle: 'Combat Hondo', description: 'Hondo Ohnaka obligatoire'},
+	 'phase02_conflict03_strike04': { libelle: 'Combat Vaisseaux', description: 'Vaisseaux'},
+	 'phase02_conflict03_strike05': { libelle: 'Jabba', description: 'Jabba + Cartel'},
+	 
+	 //PHASE 3
+	 //LS Kashyyk
+	 'phase03_conflict01_strike01': { libelle: 'Combat Sud', description: ''},
+	 'phase03_conflict01_strike02': { libelle: 'Combat Nord Droite', description: ''},
+	 'phase03_conflict01_strike03': { libelle: 'Combat Wookies', description: 'Tarfful + 4 wookies'},
+	 'phase03_conflict01_strike04': { libelle: 'Combat Vaisseaux', description: 'Vaisseaux'},
+	 'phase03_conflict01_covert01': { libelle: 'MS Saw', description: 'Saw + 4 combattants rebelle'},
+	 
+	 //LS Bonus Zeffo
+	 'phase03_conflict01_bonus_strike01': { libelle: 'Combat Milieu', description: ''},
+	 'phase03_conflict01_bonus_strike02': { libelle: 'Combat Droite', description: 'UFU'},
+	 'phase03_conflict01_bonus_strike03': { libelle: 'Combat JKCK', description: 'oJKCK + 4 Jedis'},
+	 'phase03_conflict01_bonus_strike04': { libelle: 'Combat Vaisseaux', description: 'Vaisseaux'},
+	 'phase03_conflict01_bonus_covert01': { libelle: 'Combat Clones', description: 'Cody + Crex + 501e ou Rex + Crex + 501e'},
+
+	 //DS Dathomir
+	 'phase03_conflict02_strike01': { libelle: 'Combat Milieu', description: ''},
+	 'phase03_conflict02_strike02': { libelle: 'Aphra', description: 'Aphra + Droïdes DS'},
+	 'phase03_conflict02_strike03': { libelle: 'Combat Droite', description: ''},
+	 'phase03_conflict02_strike04': { libelle: 'Empire', description: 'Unités Empire uniquement'},
+	 'phase03_conflict02_covert01': { libelle: 'MS Merrin', description: 'GM + Merrin'},
+
+	 //Mix Tatooine
+	 'phase03_conflict03_strike01': { libelle: 'Fennec', description: 'Fennec Shand obligatoire'},
+	 'phase03_conflict03_strike03': { libelle: 'Combat Nord Gauche', description: ''},
+	 'phase03_conflict03_strike04': { libelle: 'Jabba', description: 'Jabba et Cartel'},
+	 'phase03_conflict03_strike05': { libelle: 'Combat Vaisseaux', description: 'Vaisseaux'},
+	 'phase03_conflict03_covert01': { libelle: 'Reva', description: 'GI + 4 Inquis'},
+	 'phase03_conflict03_covert02': { libelle: 'MS BKM', description: 'BKM + BAM + IG12'},
+	 
+	 //PHASE 4
+	 //LS Lothal
+	 'phase04_conflict01_strike01': { libelle: 'Combat Nord', description: ''},
+	 'phase04_conflict01_strike02': { libelle: 'Jedi', description: '5 Jedis'},
+	 'phase04_conflict01_strike03': { libelle: 'Phoenix', description: '5 Phoenix'},
+	 'phase04_conflict01_strike04': { libelle: 'Combat Vaisseaux', description: 'Vaisseaux'},
+
+	 //DS Medstation
+	 'phase04_conflict02_strike01': { libelle: 'Combat Nord', description: ''},
+	 'phase04_conflict02_strike02': { libelle: 'Combat Sud', description: ''},
+	 'phase04_conflict02_strike03': { libelle: 'Combat Gauche', description: 'Faire avec KH'},
+	 'phase04_conflict02_strike04': { libelle: 'Combat Milieu', description: ''},
+	 'phase04_conflict02_covert01': { libelle: 'MS Inquis', description: 'Reva + 4 Inquis'},
+
+	 //Mix Kessel
+	 'phase04_conflict03_strike01': { libelle: 'Jabba', description: 'Jabba et Cartel'},
+	 'phase04_conflict03_strike02': { libelle: 'Combat Nord', description: ''},
+	 'phase04_conflict03_strike03': { libelle: 'Combat Gauche', description: ''},
+	 'phase04_conflict03_strike04': { libelle: 'Combat Vaisseaux', description: 'Vaisseaux'},
+	 'phase04_conflict03_covert01': { libelle: 'MS Qira L337 ', description: 'Qira + L337 obligatoire'},
+	 
+	 //Mix Bonus Mandalore
+	 'phase04_conflict03_bonus_strike01': { libelle: 'Vestiges', description: 'DTMG + oEnoch'},
+	 'phase04_conflict03_bonus_strike02': { libelle: 'Combat Nord', description: 'Contra DTMG'},
+	 'phase04_conflict03_bonus_strike03': { libelle: 'Mandalos', description: 'BKM + 4 Mandaloriens'},
+	 'phase04_conflict03_bonus_strike04': { libelle: 'Combat Vaisseaux', description: 'Vaisseaux'},
+	 
+	 //PHASE 5
+	 //LS Kafrene
+	 'phase05_conflict01_strike01': { libelle: 'Cassian et K2S0', description: 'Cassian + K2SO obligatoires'},
+	 'phase05_conflict01_strike02': { libelle: 'Combat Sud', description: ''},
+	 'phase05_conflict01_strike03': { libelle: 'Combat Gauche', description: ''},
+	 'phase05_conflict01_strike04': { libelle: 'Combat Nord Gauche', description: ''},
+	 'phase05_conflict01_strike05': { libelle: 'Combat Vaisseaux', description: 'Vaisseaux'},
+
+	 //DS Malachor
+	 'phase05_conflict02_strike01': { libelle: 'Inquis', description: '5e Lead, 7e, 8e obligatoires'},
+	 'phase05_conflict02_strike02': { libelle: 'Combat Nord Gauche', description: ''},
+	 'phase05_conflict02_strike03': { libelle: 'Combat Sud Gauche', description: ''},
+	 'phase05_conflict02_strike04': { libelle: 'Combat Nord Droite', description: ''},
+
+	 //Mix Vandor
+	 'phase05_conflict03_strike01': { libelle: 'Combat Nord', description: ''},
+	 'phase05_conflict03_strike02': { libelle: 'Jabba', description: 'Jabba et Cartel'},
+	 'phase05_conflict03_strike03': { libelle: 'Combat Sud', description: ''},
+	 'phase05_conflict03_strike04': { libelle: 'Combat Vaisseaux', description: 'Vaisseaux'},
+	 'phase05_conflict03_covert01': { libelle: 'Young Han & chewie Vandor ', description: 'Young Han + Chewie Vandor obligatoires'},
+	 
+	 //PHASE 6
+	 //LS Scarif
+	 'phase06_conflict01_strike01': { libelle: 'Cassian, K2S0, Pao', description: 'Cassian, K2S0, Pao obligatoires'},
+	 'phase06_conflict01_strike02': { libelle: 'Baze, Chirrut, Pisteur', description: 'Baze Malbus, Chirrut Imwe, Pisteur rebelle de Scarif obligatoires'},
+	 'phase06_conflict01_strike03': { libelle: 'Combat Sud Gauche', description: ''},
+	 'phase06_conflict01_strike04': { libelle: 'Combat Sud droite', description: ''},
+	 'phase06_conflict01_strike05': { libelle: 'Combat Vaisseaux', description: 'Vaisseaux'},
+
+	 //DS Deathstar
+	 'phase06_conflict02_strike01': { libelle: 'Dark Vador', description: 'Dark Vador obligatoire'},
+	 'phase06_conflict02_strike02': { libelle: 'Combat Sud Droite', description: ''},
+	 'phase06_conflict02_strike03': { libelle: 'Combat Sud Milieu', description: ''},
+	 'phase06_conflict02_strike04': { libelle: 'Iden Versio', description: 'Iden Versio obligatoire'},
+	 'phase06_conflict02_strike05': { libelle: 'Combat Vaisseaux', description: 'Vaisseaux'},
+
+	 //Mix Hoth
+	 'phase06_conflict03_strike01': { libelle: 'Jabba', description: 'Jabba et Cartel'},
+	 'phase06_conflict03_strike02': { libelle: 'Combat Sud', description: ''},
+	 'phase06_conflict03_strike03': { libelle: 'Wampas', description: '2 vagues de 3 Wampas'},
+	 'phase06_conflict03_strike04': { libelle: 'Aphra', description: 'Aphra + BT1 + 000 obligatoires'},
+	 'phase06_conflict03_strike05': { libelle: 'Combat Vaisseaux', description: 'Vaisseaux'}
+        	
+    };
+
+    function cleZone(m) {
+        return String(m.zoneId || '').replace(/^tb3_mixed_/, '').replace(/conflict_/, 'conflict');
+    }
+    
     const KINDS_AVEC_POURCENTAGE = ['character', 'fleet', 'special'];
     const ICONES_KIND = {
         character: 'bi-person-fill', fleet: 'bi-rocket-takeoff', operations: 'bi-people-fill',
@@ -1012,12 +1166,29 @@
     function remplirInfobulle(m, p) {
         const box = infobulleCarte;
         box.innerHTML = '';
+        const cle = cleZone(m);
+        const info = INFOS_COMBATS[cle];
+
         const titre = document.createElement('div');
         titre.className = 'text-xs font-bold text-white';
-        titre.textContent = String(m.zoneId || '').replace((p.conflictId || '') + '_', '');
+        titre.textContent = info ? info.libelle : String(m.zoneId || '').replace((p.conflictId || '') + '_', '');
         box.appendChild(titre);
+
+        if (info && info.description) {
+            const desc = document.createElement('div');
+            desc.className = 'text-[11px] text-slate-300';
+            desc.textContent = 'Description : ' + info.description;
+            box.appendChild(desc);
+        }
+
+        // Identifiant technique : sert de clé pour remplir INFOS_COMBATS
+        const technique = document.createElement('div');
+        technique.className = 'text-[9px] font-mono text-slate-500';
+        technique.textContent = cle;
+        box.appendChild(technique);
+
         const pct = document.createElement('div');
-        pct.className = 'text-[11px] text-slate-400';
+        pct.className = 'text-[11px] text-slate-400 mt-1';
         pct.textContent = (m.nbReussis || 0) + ' / ' + nbMembresCarte + ' réussis';
         box.appendChild(pct);
         if (KINDS_AVEC_POURCENTAGE.indexOf(m.kind) !== -1) {

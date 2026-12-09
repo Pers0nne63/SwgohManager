@@ -1,20 +1,20 @@
 package swgohManager.controller.web;
 
-import java.util.ArrayList;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
-import java.util.Map;
+import java.util.Objects;
 
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
 
 import lombok.RequiredArgsConstructor;
 import swgohManager.model.TerritoryBattle;
+import swgohManager.repository.TbEventRepository;
 import swgohManager.repository.TerritoryBattleRepository;
 import swgohManager.service.TbAnalyseService;
 import swgohManager.service.TbImportResultatService;
@@ -22,10 +22,17 @@ import swgohManager.service.TbMissionSpecialeService;
 import swgohManager.service.TbPlanService;
 import swgohManager.service.TbSyntheseService;
 
+/**
+ * Analyse BT (menu Suivi) : synthèse, analyse d'une BT, mission spéciale, résultats détaillés, carte des combats.
+ * Les plans et les graphiques d'événements sont dans TbAdminWebController (/tb-admin).
+ */
 @Controller
-@RequestMapping("/tb-plan")
+@RequestMapping("/tb-analyse")
 @RequiredArgsConstructor
-public class TbPlanWebController {
+public class TbAnalyseWebController {
+
+    private static final int NB_PHASES = 6;
+    private static final int SLOTS_PAR_PHASE = 48;   // 24 h / 30 min
 
     private final TbPlanService tbPlanService;
     private final TerritoryBattleRepository territoryBattleRepository;
@@ -33,23 +40,16 @@ public class TbPlanWebController {
     private final TbMissionSpecialeService tbMissionSpecialeService;
     private final TbImportResultatService tbResultatService;
     private final TbSyntheseService tbSyntheseService;
-
+    private final TbEventRepository tbEventRepository;
 
     @GetMapping
-    public String page(@RequestParam(defaultValue = "analyse") String tab,
-            @RequestParam(required = false) Long tbId,
-            @RequestParam(required = false) Long msTbId,
-            @RequestParam(required = false) String msMission,
-            @RequestParam(defaultValue = "synthese") String tabdefault,
-            Model model) {
+    public String page(@RequestParam(defaultValue = "synthese") String tab,
+                       @RequestParam(required = false) Long tbId,
+                       @RequestParam(required = false) Long msTbId,
+                       @RequestParam(required = false) String msMission,
+                       Model model) {
+        // Nécessaire à l'affichage du « plan associé » (onglets Analyse BT et Résultats)
         model.addAttribute("plans", tbPlanService.getAllPlansAvecRounds());
-        model.addAttribute("libellesPlanetes", tbPlanService.getLibellesPlanetes());
-        model.addAttribute("optionsLs", tbPlanService.getOptionsLs());
-        model.addAttribute("optionsDs", tbPlanService.getOptionsDs());
-        model.addAttribute("optionsMix", tbPlanService.getOptionsMix());
-        model.addAttribute("optionZeffo", tbPlanService.getZeffo().orElse(null));
-        model.addAttribute("optionMandalore", tbPlanService.getMandalore().orElse(null));
-        model.addAttribute("rounds", List.of(1, 2, 3, 4, 5, 6));
 
         List<TerritoryBattle> territoryBattles = territoryBattleRepository.findAllByOrderByStartTimeDesc();
         model.addAttribute("territoryBattles", territoryBattles);
@@ -62,7 +62,7 @@ public class TbPlanWebController {
             model.addAttribute("syntheseRounds", tbAnalyseService.calculerSyntheseRounds(analyseJoueurs));
             model.addAttribute("importResultats", tbResultatService.getResultatsImportForTb(tbId));
         }
-        
+
         model.addAttribute("syntheseGlobale", tbSyntheseService.calculerSynthese());
         model.addAttribute("missionsSpeciales", TbMissionSpecialeService.MissionSpeciale.values());
         model.addAttribute("msTbIdSelectionnee", msTbId);
@@ -76,61 +76,47 @@ public class TbPlanWebController {
                 // mission inconnue, on n'affiche pas de résultat
             }
         }
-        
-        return "tb-plan";
-    }
 
-    @PostMapping("/ajouter")
-    public String ajouter(@RequestParam String nom,
-                           @RequestParam Integer etoilesCibles,
-                           @RequestParam Map<String, String> allParams) {
-
-        List<TbPlanService.RoundInput> rounds = new ArrayList<>();
-        for (int r = 1; r <= 6; r++) {
-            Long ls = parseLong(allParams.get("round" + r + "_ls"));
-            Long ds = parseLong(allParams.get("round" + r + "_ds"));
-            Long mix = parseLong(allParams.get("round" + r + "_mix"));
-            Long zeffo = parseLong(allParams.get("round" + r + "_zeffo"));
-            Long mandalore = parseLong(allParams.get("round" + r + "_mandalore"));
-            rounds.add(new TbPlanService.RoundInput(r, ls, ds, mix, zeffo, mandalore));
+        // Carte des combats : sa propre sélection de BT (par défaut la plus récente avec une date de début)
+        if ("carte".equals(tab)) {
+            TerritoryBattle tb = territoryBattles.stream()
+                    .filter(t -> tbId != null ? Objects.equals(t.getId(), tbId) : t.getStartTime() != null)
+                    .findFirst()
+                    .orElse(null);
+            model.addAttribute("carteTbId", tb != null ? tb.getId() : null);
+            model.addAttribute("carteRounds", tb != null ? roundsAvecEvenements(tb) : List.of());
+            model.addAttribute("carteNbRounds", NB_PHASES);
         }
 
-        tbPlanService.creerPlan(nom, etoilesCibles, rounds);
-        return "redirect:/tb-plan?tab=modeles";
+        return "tb-analyse";
     }
 
-    @PostMapping("/supprimer/{id}")
-    public String supprimer(@PathVariable Long id) {
-        tbPlanService.supprimerPlan(id);
-        return "redirect:/tb-plan?tab=modeles";
+    /** Rounds (1..6) pour lesquels la BT a au moins un événement de zone. */
+    private List<Integer> roundsAvecEvenements(TerritoryBattle tb) {
+        if (tb.getStartTime() == null) {
+            return List.of();
+        }
+        Instant debut = tb.getStartTime();
+        Instant fin = debut.plus(Duration.ofHours(NB_PHASES * 24L));
+        return tbEventRepository.repartitionParTrancheEtZone(tb.getInstanceId(), debut, fin).stream()
+                .map(r -> r.getSlot() / SLOTS_PAR_PHASE + 1)
+                .filter(p -> p >= 1 && p <= NB_PHASES)
+                .distinct()
+                .sorted()
+                .toList();
     }
 
-    @PostMapping("/assigner")
-    public String assignerPlan(@RequestParam Long tbId, @RequestParam(required = false) Long planId) {
-        territoryBattleRepository.findById(tbId).ifPresent(tb -> {
-            tb.setPlanId(planId);
-            territoryBattleRepository.save(tb);
-        });
-        return "redirect:/tb-plan?tab=affectations";
-    }
-
-    private Long parseLong(String v) {
-        if (v == null || v.isBlank()) return null;
-        try { return Long.parseLong(v); } catch (NumberFormatException e) { return null; }
-    }
-    
     @GetMapping("/mission-detail")
     @ResponseBody
     public MissionDetailResponse missionDetail(@RequestParam Long tbId, @RequestParam String mission) {
-        swgohManager.service.TbMissionSpecialeService.MissionSpeciale m =
-                swgohManager.service.TbMissionSpecialeService.MissionSpeciale.valueOf(mission);
+        TbMissionSpecialeService.MissionSpeciale m = TbMissionSpecialeService.MissionSpeciale.valueOf(mission);
         var analyse = tbMissionSpecialeService.analyser(tbId, m);
 
         List<String> echec = analyse.joueursEnEchec().stream()
-                .map(swgohManager.service.TbMissionSpecialeService.JoueurHistoriqueMission::playerName)
+                .map(TbMissionSpecialeService.JoueurHistoriqueMission::playerName)
                 .toList();
         List<String> nonTente = analyse.joueursNonTentes().stream()
-                .map(swgohManager.service.TbMissionSpecialeService.JoueurHistoriqueMission::playerName)
+                .map(TbMissionSpecialeService.JoueurHistoriqueMission::playerName)
                 .toList();
 
         return new MissionDetailResponse(analyse.nbReussis(), analyse.nbEchecs(), analyse.nbNonTentes(), echec, nonTente);

@@ -47,6 +47,10 @@
                     class="pb-3 flex items-center gap-2 border-b-2 transition-colors focus:outline-none">
                 <i class="bi bi-geo-alt text-base"></i> Carte des combats
             </button>
+            <button id="btn-tab-membres" onclick="switchTab('membres')"
+			        class="pb-3 flex items-center gap-2 border-b-2 transition-colors focus:outline-none">
+			    <i class="bi bi-person-lines-fill text-base"></i> Membres
+			</button>
         </div>
 
         <!-- ONGLET 0 : SYNTHÈSE -->
@@ -163,6 +167,8 @@
             </div>
 
         </div>
+        
+        <div id="tab-membres" class="hidden bg-slate-800 border border-slate-700 rounded-2xl shadow-xl overflow-hidden"></div>
 
         <!-- ONGLET 1 : ANALYSE BT -->
         <div id="tab-analyse" class="space-y-6">
@@ -620,6 +626,7 @@
 
     </main>
 
+	<script src="/js/tb-membres.js"></script>
     <script th:inline="javascript">
 
     /*<![CDATA[*/
@@ -1344,7 +1351,7 @@
 
     // ---------- Onglets ----------
     function switchTab(tabName) {
-        const noms = ['synthese', 'analyse', 'mission', 'resultats', 'carte'];
+    	const noms = ['synthese', 'membres', 'analyse', 'mission', 'resultats', 'carte'];
         const activeStyle = ['border-amber-400', 'text-amber-400'];
         const inactiveStyle = ['border-transparent', 'text-slate-400', 'hover:text-slate-200'];
 
@@ -1372,6 +1379,7 @@
         }
         if (tabName === 'synthese' && chartNoteR8) chartNoteR8.resize();
         if (tabName === 'carte') initCarte();
+        if (tabName === 'membres') initMembres();
     }
 
     /*<![CDATA[*/

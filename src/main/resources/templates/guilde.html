@@ -639,7 +639,7 @@
             contenu.innerHTML = '<p class="text-slate-400 text-sm italic">Chargement...</p>';
             overlay.classList.remove('hidden');
 
-            fetch('/tb-plan/mission-detail?tbId=' + encodeURIComponent(tbId) + '&mission=' + encodeURIComponent(mission))
+            fetch('/tb-analyse/mission-detail?tbId=' + encodeURIComponent(tbId) + '&mission=' + encodeURIComponent(mission))
                 .then(function (res) { return res.json(); })
                 .then(function (data) {
                     contenu.innerHTML = construireContenuModale(data);

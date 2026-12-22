@@ -86,9 +86,10 @@
                 </div>
 
                 <!-- Légende des colonnes -->
-                <div class="grid grid-cols-[1fr_2.5rem_3.5rem_3.5rem_1.5rem] gap-2 px-4 py-1.5 text-[9px] uppercase tracking-wider font-semibold text-slate-500 border-b border-slate-700/60">
+                <div class="grid grid-cols-[1fr_2.5rem_2.5rem_3.5rem_3.5rem_1.5rem] gap-2 px-4 py-1.5 text-[9px] uppercase tracking-wider font-semibold text-slate-500 border-b border-slate-700/60">
                     <span>Unité</span>
-                    <span class="text-center" title="Étoiles cible">★</span>
+                    <span class="text-center" title="Étoiles cible">★ cible</span>
+    				<span class="text-center" title="Étoiles actuelles">★ act.</span>
                     <span class="text-center" title="Relic cible">R cible</span>
                     <span class="text-center" title="Relic actuel">R actuel</span>
                     <span class="text-center">Statut</span>
@@ -97,10 +98,13 @@
                 <!-- Lignes -->
                 <div class="divide-y divide-slate-700/60">
                     <div th:each="d : ${entry.value}"
-                         class="grid grid-cols-[1fr_2.5rem_3.5rem_3.5rem_1.5rem] gap-2 items-center px-4 py-1.5 text-xs hover:bg-slate-700/20 transition-colors"
+                         class="grid grid-cols-[1fr_2.5rem_2.5rem_3.5rem_3.5rem_1.5rem] gap-2 items-center px-4 py-1.5 text-xs hover:bg-slate-700/20 transition-colors"
                          th:classappend="${d.atteint} ? '' : 'bg-rose-500/5'">
                         <span class="font-bold text-white truncate" th:text="${d.nomUnite}" th:title="${d.nomUnite}"></span>
                         <span class="text-center text-slate-300 font-mono" th:text="${d.etoilesCible}"></span>
+                        <span class="text-center font-mono font-bold"
+						      th:classappend="${d.etoilesActuelles != null and d.etoilesActuelles >= d.etoilesCible} ? 'text-emerald-400' : 'text-rose-400'"
+						      th:text="${d.etoilesActuelles != null ? d.etoilesActuelles : '-'}"></span>
                         <span class="text-center text-slate-300 font-mono" th:text="${d.relicCible}"></span>
                         <span class="text-center font-mono"
                               th:classappend="${d.atteint} ? 'text-emerald-400 font-bold' : 'text-rose-400 font-bold'"

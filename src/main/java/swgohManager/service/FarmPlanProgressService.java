@@ -40,8 +40,8 @@ public class FarmPlanProgressService {
     private final PlayerPdfHistoriqueRepository playerPdfHistoriqueRepository;
     private final FarmPlanCalculationService farmPlanCalculationService;
 
-    public record DetailRow(String baseId, String nomUnite, Integer etoilesCible, Integer relicCible,
-            Integer relicActuel, boolean atteint, String tag) {}
+    public record DetailRow(String baseId, String nomUnite, Integer etoilesCible, Integer etoilesActuelles,
+            Integer relicCible, Integer relicActuel, boolean atteint, String tag) {}
     public record PlayerFarmProgress(int atteint, int total, Double pourcentage, List<DetailRow> details) {}
     public record PointProgression(Instant date, Double pourcentage) {}
 
@@ -193,8 +193,8 @@ public class FarmPlanProgressService {
 
     private PlayerFarmProgress convertir(FarmPlanCalculationService.FarmProgress p) {
         List<DetailRow> details = p.details().stream()
-                .map(d -> new DetailRow(d.baseId(), d.nomUnite(), d.etoilesCible(), d.relicCible(),
-                        d.relicActuel(), d.atteint(), d.tag()))
+        		.map(d -> new DetailRow(d.baseId(), d.nomUnite(), d.etoilesCible(), d.etoilesActuelles(),
+        		        d.relicCible(), d.relicActuel(), d.atteint(), d.tag()))
                 .toList();
         return new PlayerFarmProgress(p.atteint(), p.total(), p.pourcentage(), details);
     }

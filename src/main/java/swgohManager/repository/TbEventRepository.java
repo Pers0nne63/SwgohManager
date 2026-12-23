@@ -2,6 +2,7 @@ package swgohManager.repository;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -42,6 +43,10 @@ public interface TbEventRepository extends JpaRepository<TbEvent, Long> {
         Long getDebutMs();
         Long getPointsAvant();
     }
+    
+    /** Date du dernier événement en base (vide si la table l'est). */
+    @Query("SELECT MAX(e.eventTime) FROM TbEvent e")
+    Optional<Instant> findDernierEventTime();
 
     /** Ids d'événements déjà en base pour une TB : sert à n'insérer que les nouveaux. */
     @Query("SELECT e.eventId FROM TbEvent e WHERE e.instanceId = :instanceId")

@@ -10,9 +10,11 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.time.Duration;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import com.fasterxml.jackson.databind.JsonNode;
 
@@ -49,6 +51,8 @@ public class TbEventImportService {
 
     private final GuionbotClient guionbotClient;
     private final TbEventRepository repository;
+    private static final Duration MARGE_REPRISE = Duration.ofMinutes(5);
+    private final TransactionTemplate transactionTemplate;
 
     private static final DateTimeFormatter FORMAT_LOG =
             DateTimeFormatter.ofPattern("dd/MM HH:mm").withZone(ZoneId.of("Europe/Paris"));
@@ -58,9 +62,16 @@ public class TbEventImportService {
 
     public record Resultat(int lus, int nouveaux, int dejaPresents, int ignores, List<Trou> trous) {}
 
-    /** Appelle guionbot (1 appel) puis importe. */
+    /** Appelle guionbot (1 appel) depuis le dernier événement connu, puis importe. */
     public Resultat importerDepuisApi() {
-        return importer(guionbotClient.fetchTbEvents());
+        Instant depuis = repository.findDernierEventTime()
+                .map(dernier -> dernier.minus(MARGE_REPRISE))
+                .orElse(null);
+        log.info("tb-events : appel guionbot depuis {}",
+                depuis == null ? "le début" : FORMAT_LOG.format(depuis));
+
+        JsonNode data = guionbotClient.fetchTbEvents(depuis);
+        return transactionTemplate.execute(status -> importer(data));
     }
 
     /** Importe le noeud "data" de la réponse (utilisable aussi avec un fichier JSON déjà lu). */

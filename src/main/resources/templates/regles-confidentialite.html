@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="fr" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Règles de confidentialité — SwgohManager</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <script>tailwind.config = { darkMode: 'class' }</script>
+    <style>
+        article p, article ul { margin-bottom: .75rem; }
+        article ul { list-style: disc; padding-left: 1.25rem; }
+        article a { color: #fbbf24; text-decoration: underline; }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen font-sans flex flex-col">
+    <div th:replace="~{fragments/fragments :: navbar}"></div>
+
+    <main class="flex-grow w-full mx-auto px-4 py-8 max-w-3xl">
+        <h1 class="text-2xl font-extrabold text-white">Règles de confidentialité</h1>
+        <p class="text-xs text-slate-400 mt-1 mb-6">Dernière mise à jour : 24 décembre 2026</p>
+        <article class="text-sm leading-relaxed text-slate-300 space-y-6">
+            <p>SwgohManager est une application de gestion de guilde pour le jeu Star Wars: Galaxy of Heroes, éditée par la guilde « Les Baguettes Enflammées ». Cette page explique quelles données elle traite et pourquoi.</p>
+            <section>
+                <h2 class="text-base font-bold text-amber-400 mb-2">1. Responsable du traitement</h2>
+                <p>[NOM DU RESPONSABLE], joignable à l’adresse <a href="mailto:[ADRESSE E-MAIL]">[ADRESSE E-MAIL]</a>.</p>
+            </section>
+            <section>
+                <h2 class="text-base font-bold text-amber-400 mb-2">2. Données de jeu</h2>
+                <p>L’application récupère des données liées aux comptes de jeu :</p><ul><li>identifiants de joueur et de guilde, pseudonymes ;</li><li>unités, progression, mods, datacrons et puissance galactique ;</li><li>résultats et événements de guilde (Batailles et Guerres de Territoire, raids).</li></ul><p>Elles servent à suivre la progression, préparer les événements et comparer des guildes.</p>
+            </section>
+            <section>
+                <h2 class="text-base font-bold text-amber-400 mb-2">3. Accès à Gmail</h2>
+                <p>L’application se connecte, par l’API Gmail, à une boîte mail désignée par son administrateur, avec son autorisation. Elle n’accède pas à la boîte mail des membres de la guilde.</p><ul><li>Elle lit les derniers messages reçus dans le seul but d’y trouver le code de vérification nécessaire pour relancer l’import des événements de guilde.</li><li>Le contenu des messages n’est pas conservé. Le code n’est utilisé que pour cette opération et peut, à cette fin, être transmis au service guionbot.</li><li>Le jeton d’autorisation Google est conservé sur le serveur.</li></ul><p>L’autorisation peut être retirée à tout moment depuis les <a href="https://myaccount.google.com/permissions">paramètres du compte Google</a>.</p><p>L’utilisation et le transfert par SwgohManager des informations reçues des API Google respectent les <a href="https://developers.google.com/terms/api-services-user-data-policy">règles Google relatives aux données utilisateur des services d’API</a>, y compris les exigences d’utilisation limitée (Limited Use). Ces données ne sont ni vendues, ni utilisées à des fins publicitaires, ni employées pour entraîner des modèles d’intelligence artificielle.</p>
+            </section>
+            <section>
+                <h2 class="text-base font-bold text-amber-400 mb-2">4. Base légale</h2>
+                <p>L’intérêt légitime à organiser la vie de la guilde pour les données de jeu, et le consentement de l’administrateur pour l’accès à Gmail.</p>
+            </section>
+            <section>
+                <h2 class="text-base font-bold text-amber-400 mb-2">5. Destinataires et prestataires</h2>
+                <p>Les données de jeu sont consultables par les utilisateurs de l’application. La base est hébergée chez [OVH, FRANCE]. Les pages chargent des ressources depuis cdn.tailwindcss.com et cdn.jsdelivr.net, qui reçoivent à cette occasion l’adresse IP du visiteur. Aucune donnée n’est vendue.</p>
+            </section>
+            <section>
+                <h2 class="text-base font-bold text-amber-400 mb-2">6. Durée de conservation</h2>
+                <p>Les données des joueurs extérieurs à la guilde, consultées pour les comparaisons, sont purgées après 30 jours. L’historique de la guilde est conservé tant que l’application est utilisée, ou jusqu’à une demande de suppression.</p>
+            </section>
+            <section>
+                <h2 class="text-base font-bold text-amber-400 mb-2">7. Sécurité</h2>
+                <p>Les identifiants techniques sont tenus hors du code source et l’accès au serveur est réservé à l’administrateur.</p>
+            </section>
+            <section>
+                <h2 class="text-base font-bold text-amber-400 mb-2">8. Vos droits</h2>
+                <p>Vous pouvez demander l’accès, la rectification, l’effacement, la limitation ou la portabilité de vos données, et vous opposer à leur traitement, en écrivant à <a href="mailto:[ADRESSE E-MAIL]">[ADRESSE E-MAIL]</a>. Vous pouvez aussi saisir la <a href="https://www.cnil.fr">CNIL</a>.</p>
+            </section>
+        </article>
+        <p class="mt-8 pt-4 border-t border-slate-700 text-sm">
+            <a href="/conditions-utilisation" class="text-amber-400 hover:underline">Conditions d’utilisation</a>
+        </p>
+    </main>
+</body>
+</html>

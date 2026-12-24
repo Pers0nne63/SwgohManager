@@ -48,14 +48,20 @@ admin:
   password: ${ADMIN_PASSWORD:BaguettesEnflamées!}
 
 app:
-   import:
-     directory: ./imports
-   guionbot:
-      base-url: https://guionbot.fr/api/v1
-      api-key: ${GUIONBOT_API_KEY:}
-      timeout-seconds: 180
-      poll-enabled: true      # à passer à true quand les tests manuels sont OK
-      poll-ms: 1800000         # 30 min
+     import:
+       directory: ./imports
+     guionbot:
+        base-url: https://guionbot.fr/api/v1
+        api-key: ${GUIONBOT_API_KEY:}
+        timeout-seconds: 180
+        poll-enabled: true
+        poll-ms: 1800000         # 30 min
+     gmail:
+        client-id: ${GMAIL_CLIENT_ID:}
+        client-secret: ${GMAIL_CLIENT_SECRET:}
+        token-file: ${GMAIL_TOKEN_FILE:./data/gmail-refresh-token}
+        requete: 'from:EA@e.ea.com newer_than:2d'
+        regex-code: '-\s*(\d{6})\s*$'
 assets:
   ae2-url: "http://localhost:3000"
   comlink-url: "http://localhost:3200"
